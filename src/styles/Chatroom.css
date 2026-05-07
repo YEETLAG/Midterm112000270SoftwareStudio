@@ -113,6 +113,14 @@
   padding: 20px;
   border-bottom: 1px solid #ddd;
   background: #f9f9f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.header-info {
+  flex: 1;
 }
 
 .chat-header h3 {
@@ -124,6 +132,29 @@
   margin: 0;
   font-size: 14px;
   color: #999;
+}
+
+.member-count {
+  margin: 5px 0 0 0;
+  font-size: 13px;
+  color: #667eea;
+  font-weight: bold;
+}
+
+.btn-invite-header {
+  padding: 10px 15px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+  white-space: nowrap;
+}
+
+.btn-invite-header:hover {
+  background: #764ba2;
 }
 
 .messages-container {

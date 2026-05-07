@@ -1,11 +1,12 @@
 import { createContext, useState, useEffect, useContext } from 'react';
-import { auth } from '../firebaseConfig';
+import { auth, db } from '../firebaseConfig';
 import { 
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut, 
   onAuthStateChanged 
 } from 'firebase/auth';
+import { setDoc, doc } from 'firebase/firestore';
 
 const AuthContext = createContext();
 
@@ -26,6 +27,15 @@ export const AuthProvider = ({ children }) => {
     try {
       setError(null);
       const res = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Save user info to Firestore
+      await setDoc(doc(db, 'users', res.user.uid), {
+        uid: res.user.uid,
+        email: email,
+        createdAt: new Date(),
+        username: email.split('@')[0], // Default username from email
+      });
+      
       return res.user;
     } catch (err) {
       setError(err.message);

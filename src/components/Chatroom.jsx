@@ -16,16 +16,19 @@ import {
   arrayUnion,
 } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
+import InviteModal from './InviteModal';
 import '../styles/Chatroom.css';
 
 export default function Chatroom() {
   const { user, logout } = useAuth();
   const [chatrooms, setChatrooms] = useState([]);
   const [selectedChatroom, setSelectedChatroom] = useState(null);
+  const [selectedChatroomData, setSelectedChatroomData] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
   const [newChatroomName, setNewChatroomName] = useState('');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showInviteModal, setShowInviteModal] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Fetch user's chatrooms
@@ -66,6 +69,27 @@ export default function Chatroom() {
     });
 
     return unsubscribe;
+  }, [selectedChatroom]);
+
+  // Fetch selected chatroom data (including members)
+  useEffect(() => {
+    if (!selectedChatroom) {
+      setSelectedChatroomData(null);
+      return;
+    }
+
+    const fetchChatroomData = async () => {
+      try {
+        const docSnap = await getDoc(doc(db, 'chatrooms', selectedChatroom));
+        if (docSnap.exists()) {
+          setSelectedChatroomData(docSnap.data());
+        }
+      } catch (err) {
+        console.error('Error fetching chatroom data:', err);
+      }
+    };
+
+    fetchChatroomData();
   }, [selectedChatroom]);
 
   const createChatroom = async () => {
@@ -171,11 +195,27 @@ export default function Chatroom() {
         {selectedChatroom ? (
           <>
             <div className="chat-header">
-              <h3>
-                {chatrooms.find((r) => r.id === selectedChatroom)?.name ||
-                  'Chatroom'}
-              </h3>
-              <p className="user-email">{user.email}</p>
+              <div className="header-info">
+                <div>
+                  <h3>
+                    {chatrooms.find((r) => r.id === selectedChatroom)?.name ||
+                      'Chatroom'}
+                  </h3>
+                  <p className="user-email">{user.email}</p>
+                  {selectedChatroomData && (
+                    <p className="member-count">
+                      {selectedChatroomData.members?.length || 0} members
+                    </p>
+                  )}
+                </div>
+              </div>
+              <button
+                className="btn-invite-header"
+                onClick={() => setShowInviteModal(true)}
+                title="Invite members to this chatroom"
+              >
+                👥 Invite
+              </button>
             </div>
 
             <div className="messages-container">
@@ -246,6 +286,25 @@ export default function Chatroom() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Invite modal */}
+      {showInviteModal && selectedChatroomData && (
+        <InviteModal
+          chatroomId={selectedChatroom}
+          currentMembers={selectedChatroomData.members || []}
+          onClose={() => setShowInviteModal(false)}
+          onSuccess={() => {
+            // Refresh chatroom data after invite
+            const fetchChatroomData = async () => {
+              const docSnap = await getDoc(doc(db, 'chatrooms', selectedChatroom));
+              if (docSnap.exists()) {
+                setSelectedChatroomData(docSnap.data());
+              }
+            };
+            fetchChatroomData();
+          }}
+        />
       )}
     </div>
   );

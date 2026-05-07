@@ -464,31 +464,34 @@ export default function Chatroom() {
                     )}
                   </div>
 
-                  {msg.sender === user.uid && (
-                    <div className="message-actions">
-                      <button
-                        className="btn-msg-reply"
-                        onClick={() => setReplyToMessage(msg)}
-                        title="Reply to this message"
-                      >
-                        ↩️ Reply
-                      </button>
-                      <button
-                        className="btn-msg-edit"
-                        onClick={() => startEditMessage(msg.id, msg.text)}
-                        title="Edit this message"
-                      >
-                        ✏️ Edit
-                      </button>
-                      <button
-                        className="btn-msg-delete"
-                        onClick={() => deleteMessage(msg.id)}
-                        title="Delete this message"
-                      >
-                        🗑️ Delete
-                      </button>
-                    </div>
-                  )}
+                  <div className="message-actions">
+                    <button
+                      className="btn-msg-reply"
+                      onClick={() => setReplyToMessage(msg)}
+                      title="Reply to this message"
+                    >
+                      ↩️ Reply
+                    </button>
+
+                    {msg.sender === user.uid && (
+                      <>
+                        <button
+                          className="btn-msg-edit"
+                          onClick={() => startEditMessage(msg.id, msg.text)}
+                          title="Edit this message"
+                        >
+                          ✏️ Edit
+                        </button>
+                        <button
+                          className="btn-msg-delete"
+                          onClick={() => deleteMessage(msg.id)}
+                          title="Delete this message"
+                        >
+                          🗑️ Delete
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

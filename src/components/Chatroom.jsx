@@ -12,6 +12,7 @@ import {
   doc,
   deleteDoc,
   getDoc,
+  getDocs,
   setDoc,
   arrayUnion,
 } from 'firebase/firestore';
@@ -141,6 +142,60 @@ export default function Chatroom() {
     }
   };
 
+  const leaveChatroom = async () => {
+    if (!selectedChatroom) return;
+    
+    if (!window.confirm('Are you sure you want to leave this chatroom?')) {
+      return;
+    }
+
+    try {
+      const chatroomRef = doc(db, 'chatrooms', selectedChatroom);
+      await updateDoc(chatroomRef, {
+        members: chatrooms
+          .find((r) => r.id === selectedChatroom)
+          ?.members.filter((uid) => uid !== user.uid) || [],
+      });
+      setSelectedChatroom(null);
+      alert('You left the chatroom');
+    } catch (err) {
+      console.error('Error leaving chatroom:', err);
+      alert('Error leaving chatroom: ' + err.message);
+    }
+  };
+
+  const deleteChatroom = async () => {
+    if (!selectedChatroom || !selectedChatroomData) return;
+
+    // Only creator can delete
+    if (selectedChatroomData.createdBy !== user.uid) {
+      alert('Only the chatroom creator can delete it');
+      return;
+    }
+
+    if (!window.confirm('Are you sure you want to delete this chatroom? This cannot be undone.')) {
+      return;
+    }
+
+    try {
+      // Delete all messages in the chatroom
+      const messagesSnapshot = await getDocs(
+        collection(db, 'chatrooms', selectedChatroom, 'messages')
+      );
+      for (const msgDoc of messagesSnapshot.docs) {
+        await deleteDoc(doc(db, 'chatrooms', selectedChatroom, 'messages', msgDoc.id));
+      }
+
+      // Delete the chatroom
+      await deleteDoc(doc(db, 'chatrooms', selectedChatroom));
+      setSelectedChatroom(null);
+      alert('Chatroom deleted successfully');
+    } catch (err) {
+      console.error('Error deleting chatroom:', err);
+      alert('Error deleting chatroom: ' + err.message);
+    }
+  };
+
   const handleLogout = async () => {
     try {
       await logout();
@@ -209,13 +264,31 @@ export default function Chatroom() {
                   )}
                 </div>
               </div>
-              <button
-                className="btn-invite-header"
-                onClick={() => setShowInviteModal(true)}
-                title="Invite members to this chatroom"
-              >
-                👥 Invite
-              </button>
+              <div className="header-actions">
+                <button
+                  className="btn-invite-header"
+                  onClick={() => setShowInviteModal(true)}
+                  title="Invite members to this chatroom"
+                >
+                  👥 Invite
+                </button>
+                <button
+                  className="btn-leave-header"
+                  onClick={leaveChatroom}
+                  title="Leave this chatroom"
+                >
+                  🚪 Leave
+                </button>
+                {selectedChatroomData?.createdBy === user.uid && (
+                  <button
+                    className="btn-delete-header"
+                    onClick={deleteChatroom}
+                    title="Delete this chatroom (creator only)"
+                  >
+                    🗑️ Delete
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="messages-container">

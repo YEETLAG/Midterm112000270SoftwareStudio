@@ -141,6 +141,12 @@
   font-weight: bold;
 }
 
+.header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .btn-invite-header {
   padding: 10px 15px;
   background: #667eea;
@@ -155,6 +161,38 @@
 
 .btn-invite-header:hover {
   background: #764ba2;
+}
+
+.btn-leave-header {
+  padding: 10px 15px;
+  background: #ff9800;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+  white-space: nowrap;
+}
+
+.btn-leave-header:hover {
+  background: #e68900;
+}
+
+.btn-delete-header {
+  padding: 10px 15px;
+  background: #d32f2f;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: background 0.3s;
+  white-space: nowrap;
+}
+
+.btn-delete-header:hover {
+  background: #b71c1c;
 }
 
 .messages-container {
@@ -382,6 +420,21 @@
   .message-input-form,
   .messages-container {
     padding: 15px;
+  }
+
+  .chat-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .header-actions {
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .header-actions button {
+    flex: 1;
+    min-width: 80px;
   }
 
   .message {

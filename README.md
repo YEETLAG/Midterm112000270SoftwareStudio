@@ -110,6 +110,3 @@ firebase deploy --only hosting
 - **Firebase Console**: https://console.firebase.google.com/project/midterm112000270
 
 ---
-
-**Last Updated**: May 7, 2026  
-**Version**: 1.0.0 (Midterm Submission)

@@ -133,16 +133,28 @@ export default function Chatroom() {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
 
+      const messageData = {
+        text: sanitizedMessage,
+        sender: user.uid,
+        senderEmail: user.email,
+        timestamp: Timestamp.now(),
+      };
+
+      // Add replyTo if replying to a message
+      if (replyToMessage) {
+        messageData.replyTo = {
+          id: replyToMessage.id,
+          text: replyToMessage.text,
+          senderEmail: replyToMessage.senderEmail,
+        };
+      }
+
       await addDoc(
         collection(db, 'chatrooms', selectedChatroom, 'messages'),
-        {
-          text: sanitizedMessage,
-          sender: user.uid,
-          senderEmail: user.email,
-          timestamp: Timestamp.now(),
-        }
+        messageData
       );
       setNewMessage('');
+      setReplyToMessage(null); // Clear reply context after sending
     } catch (err) {
       console.error('Error sending message:', err);
     }
@@ -413,6 +425,13 @@ export default function Chatroom() {
                       {msg.isEdited && <span className="edited-label">(edited)</span>}
                     </span>
                   </div>
+
+                  {msg.replyTo && (
+                    <div className="message-reply-quoted">
+                      <div className="quoted-sender">↩️ {msg.replyTo.senderEmail}</div>
+                      <div className="quoted-text">{msg.replyTo.text.substring(0, 80)}</div>
+                    </div>
+                  )}
                   
                   {editingMessageId === msg.id ? (
                     <div className="message-edit">

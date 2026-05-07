@@ -19,18 +19,22 @@ export default function InviteModal({ chatroomId, currentMembers, onClose, onSuc
     try {
       // Query users collection and filter by email
       const snapshot = await getDocs(collection(db, 'users'));
+      console.log('Total users in Firestore:', snapshot.size);
+      
       const users = snapshot.docs
-        .map((doc) => ({ uid: doc.id, ...doc.data() }))
+        .map((doc) => {
+          const data = doc.data();
+          console.log('User:', data.email, '| UID:', doc.id);
+          return { uid: doc.id, ...data };
+        })
         .filter(
           (user) =>
             user.email?.toLowerCase().includes(searchEmail.toLowerCase()) &&
             !currentMembers.includes(user.uid)
         );
 
+      console.log('Filtered results:', users.length);
       setSearchResults(users);
-      if (users.length === 0) {
-        console.log('No users found with email:', searchEmail);
-      }
     } catch (err) {
       console.error('Error searching users:', err);
       alert('Error searching users: ' + err.message);

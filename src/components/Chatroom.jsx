@@ -69,20 +69,24 @@ export default function Chatroom() {
   }, [selectedChatroom]);
 
   const createChatroom = async () => {
-    if (!newChatroomName.trim()) return;
+    const chatroomName = newChatroomName.trim();
+    if (!chatroomName) return;
 
+    setLoading(true);
     try {
-      setLoading(true);
-      await addDoc(collection(db, 'chatrooms'), {
-        name: newChatroomName,
+      const docRef = await addDoc(collection(db, 'chatrooms'), {
+        name: chatroomName,
         createdBy: user.uid,
         members: [user.uid],
         createdAt: Timestamp.now(),
       });
+      console.log('Chatroom created:', docRef.id);
       setNewChatroomName('');
       setShowCreateModal(false);
+      alert('Chatroom created successfully!');
     } catch (err) {
       console.error('Error creating chatroom:', err);
+      alert('Error creating chatroom: ' + err.message);
     } finally {
       setLoading(false);
     }

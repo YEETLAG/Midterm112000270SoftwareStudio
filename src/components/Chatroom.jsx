@@ -483,7 +483,7 @@ export default function Chatroom() {
                       +
                     </button>
                     {emojiPickerMessageId === msg.id && (
-                      <div className="emoji-picker">
+                      <div className={`emoji-picker ${msg.sender === user.uid ? 'sent' : 'received'}`}>
                         {REACTION_EMOJIS.map((emoji) => (
                           <button
                             key={emoji}

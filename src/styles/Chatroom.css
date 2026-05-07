@@ -210,6 +210,7 @@
   flex-direction: column;
   max-width: 70%;
   word-wrap: break-word;
+  position: relative;
 }
 
 .message.sent {
@@ -488,6 +489,16 @@
   position: absolute;
   z-index: 100;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.emoji-picker.sent {
+  right: 0;
+  justify-content: flex-end;
+}
+
+.emoji-picker.received {
+  left: 0;
+  justify-content: flex-start;
 }
 
 .emoji-option {

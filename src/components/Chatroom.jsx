@@ -37,6 +37,9 @@ export default function Chatroom() {
   const [editingMessageText, setEditingMessageText] = useState('');
   const [replyToMessage, setReplyToMessage] = useState(null);
   const [showUserProfile, setShowUserProfile] = useState(false);
+  const [emojiPickerMessageId, setEmojiPickerMessageId] = useState(null);
+
+  const REACTION_EMOJIS = ['❤️', '😄', '😲', '😢', '😠', '👍'];
 
   // Fetch user's chatrooms
   useEffect(() => {
@@ -472,14 +475,29 @@ export default function Chatroom() {
                           {emoji} {users.length}
                         </div>
                       ))}
-                    {msg.sender === user.uid && (
-                      <button
-                        className="btn-reaction-add"
-                        onClick={() => addReaction(msg.id, '👍')}
-                        title="Add reaction"
-                      >
-                        +
-                      </button>
+                    <button
+                      className="btn-reaction-add"
+                      onClick={() => setEmojiPickerMessageId(emojiPickerMessageId === msg.id ? null : msg.id)}
+                      title="Add reaction"
+                    >
+                      +
+                    </button>
+                    {emojiPickerMessageId === msg.id && (
+                      <div className="emoji-picker">
+                        {REACTION_EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            className="emoji-option"
+                            onClick={() => {
+                              addReaction(msg.id, emoji);
+                              setEmojiPickerMessageId(null);
+                            }}
+                            title={emoji}
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                      </div>
                     )}
                   </div>
 

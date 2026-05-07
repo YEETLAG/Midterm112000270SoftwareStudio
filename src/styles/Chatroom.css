@@ -474,6 +474,37 @@
   color: #fff;
 }
 
+/* Emoji picker */
+.emoji-picker {
+  display: flex;
+  gap: 5px;
+  padding: 8px;
+  background: #222222;
+  border: 1px solid #444;
+  border-radius: 8px;
+  flex-wrap: wrap;
+  max-width: 200px;
+  margin-top: 5px;
+  position: absolute;
+  z-index: 100;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+.emoji-option {
+  padding: 5px 8px;
+  background: #333333;
+  border: 1px solid #555;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 18px;
+  transition: all 0.2s;
+}
+
+.emoji-option:hover {
+  background: #444444;
+  transform: scale(1.2);
+}
+
 /* Message actions */
 .message-actions {
   display: flex;

@@ -17,18 +17,20 @@ export default function InviteModal({ chatroomId, currentMembers, onClose, onSuc
 
     setLoading(true);
     try {
-      // Query users by email
-      const q = query(
-        collection(db, 'users'),
-        where('email', '>=', searchEmail),
-        where('email', '<=', searchEmail + '\uf8ff')
-      );
-      const snapshot = await getDocs(q);
+      // Query users collection and filter by email
+      const snapshot = await getDocs(collection(db, 'users'));
       const users = snapshot.docs
         .map((doc) => ({ uid: doc.id, ...doc.data() }))
-        .filter((user) => !currentMembers.includes(user.uid)); // Exclude already members
-      
+        .filter(
+          (user) =>
+            user.email?.toLowerCase().includes(searchEmail.toLowerCase()) &&
+            !currentMembers.includes(user.uid)
+        );
+
       setSearchResults(users);
+      if (users.length === 0) {
+        console.log('No users found with email:', searchEmail);
+      }
     } catch (err) {
       console.error('Error searching users:', err);
       alert('Error searching users: ' + err.message);

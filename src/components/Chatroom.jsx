@@ -18,6 +18,7 @@ import {
 } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import InviteModal from './InviteModal';
+import UserProfile from './UserProfile';
 import '../styles/Chatroom.css';
 
 export default function Chatroom() {
@@ -31,6 +32,11 @@ export default function Chatroom() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [editingMessageId, setEditingMessageId] = useState(null);
+  const [editingMessageText, setEditingMessageText] = useState('');
+  const [replyToMessage, setReplyToMessage] = useState(null);
+  const [showUserProfile, setShowUserProfile] = useState(false);
 
   // Fetch user's chatrooms
   useEffect(() => {
@@ -140,6 +146,70 @@ export default function Chatroom() {
     } catch (err) {
       console.error('Error sending message:', err);
     }
+  };
+
+  const deleteMessage = async (messageId) => {
+    if (!window.confirm('Delete this message?')) return;
+    
+    try {
+      await deleteDoc(doc(db, 'chatrooms', selectedChatroom, 'messages', messageId));
+      console.log('Message deleted');
+    } catch (err) {
+      console.error('Error deleting message:', err);
+      alert('Error deleting message: ' + err.message);
+    }
+  };
+
+  const startEditMessage = (messageId, currentText) => {
+    setEditingMessageId(messageId);
+    setEditingMessageText(currentText);
+  };
+
+  const saveEditMessage = async (messageId) => {
+    if (!editingMessageText.trim()) return;
+
+    try {
+      const sanitizedText = editingMessageText
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      await updateDoc(doc(db, 'chatrooms', selectedChatroom, 'messages', messageId), {
+        text: sanitizedText,
+        isEdited: true,
+        editedAt: Timestamp.now(),
+      });
+      setEditingMessageId(null);
+      setEditingMessageText('');
+      console.log('Message updated');
+    } catch (err) {
+      console.error('Error updating message:', err);
+      alert('Error updating message: ' + err.message);
+    }
+  };
+
+  const addReaction = async (messageId, emoji) => {
+    try {
+      const messageRef = doc(db, 'chatrooms', selectedChatroom, 'messages', messageId);
+      const messageDoc = await getDoc(messageRef);
+      const currentReactions = messageDoc.data().reactions || {};
+      
+      if (!currentReactions[emoji]) {
+        currentReactions[emoji] = [];
+      }
+      if (!currentReactions[emoji].includes(user.uid)) {
+        currentReactions[emoji].push(user.uid);
+      }
+
+      await updateDoc(messageRef, { reactions: currentReactions });
+    } catch (err) {
+      console.error('Error adding reaction:', err);
+    }
+  };
+
+  const getFilteredMessages = () => {
+    return messages.filter((msg) =>
+      msg.text.toLowerCase().includes(searchQuery.toLowerCase())
+    );
   };
 
   const leaveChatroom = async () => {
@@ -266,6 +336,13 @@ export default function Chatroom() {
               </div>
               <div className="header-actions">
                 <button
+                  className="btn-profile-header"
+                  onClick={() => setShowUserProfile(true)}
+                  title="View your profile"
+                >
+                  👤 Profile
+                </button>
+                <button
                   className="btn-invite-header"
                   onClick={() => setShowInviteModal(true)}
                   title="Invite members to this chatroom"
@@ -291,21 +368,127 @@ export default function Chatroom() {
               </div>
             </div>
 
+            <div className="search-bar">
+              <input
+                type="text"
+                placeholder="Search messages..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="search-input"
+              />
+              {searchQuery && (
+                <span className="search-result-count">
+                  {getFilteredMessages().length} found
+                </span>
+              )}
+            </div>
+
+            {replyToMessage && (
+              <div className="reply-context">
+                <div className="reply-info">
+                  Replying to: <strong>{replyToMessage.senderEmail}</strong>
+                </div>
+                <div className="reply-preview">{replyToMessage.text.substring(0, 100)}</div>
+                <button
+                  className="btn-cancel-reply"
+                  onClick={() => setReplyToMessage(null)}
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
             <div className="messages-container">
-              {messages.map((msg) => (
+              {getFilteredMessages().map((msg) => (
                 <div
                   key={msg.id}
                   className={`message ${
                     msg.sender === user.uid ? 'sent' : 'received'
-                  }`}
+                  } ${editingMessageId === msg.id ? 'editing' : ''}`}
                 >
                   <div className="message-header">
                     <span className="sender">{msg.senderEmail}</span>
                     <span className="timestamp">
                       {msg.timestamp?.toDate?.()?.toLocaleTimeString() || ''}
+                      {msg.isEdited && <span className="edited-label">(edited)</span>}
                     </span>
                   </div>
-                  <div className="message-text">{msg.text}</div>
+                  
+                  {editingMessageId === msg.id ? (
+                    <div className="message-edit">
+                      <input
+                        type="text"
+                        value={editingMessageText}
+                        onChange={(e) => setEditingMessageText(e.target.value)}
+                        className="edit-input"
+                      />
+                      <button
+                        className="btn-save-edit"
+                        onClick={() => saveEditMessage(msg.id)}
+                      >
+                        Save
+                      </button>
+                      <button
+                        className="btn-cancel-edit"
+                        onClick={() => setEditingMessageId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="message-text">{msg.text}</div>
+                  )}
+
+                  <div className="message-reactions">
+                    {msg.reactions &&
+                      Object.entries(msg.reactions).map(([emoji, users]) => (
+                        <div
+                          key={emoji}
+                          className={`reaction ${
+                            users.includes(user.uid) ? 'reacted' : ''
+                          }`}
+                          onClick={() => addReaction(msg.id, emoji)}
+                          title={users.map((uid) => uid).join(', ')}
+                        >
+                          {emoji} {users.length}
+                        </div>
+                      ))}
+                    {msg.sender === user.uid && (
+                      <button
+                        className="btn-reaction-add"
+                        onClick={() => addReaction(msg.id, '👍')}
+                        title="Add reaction"
+                      >
+                        +
+                      </button>
+                    )}
+                  </div>
+
+                  {msg.sender === user.uid && (
+                    <div className="message-actions">
+                      <button
+                        className="btn-msg-reply"
+                        onClick={() => setReplyToMessage(msg)}
+                        title="Reply to this message"
+                      >
+                        ↩️ Reply
+                      </button>
+                      <button
+                        className="btn-msg-edit"
+                        onClick={() => startEditMessage(msg.id, msg.text)}
+                        title="Edit this message"
+                      >
+                        ✏️ Edit
+                      </button>
+                      <button
+                        className="btn-msg-delete"
+                        onClick={() => deleteMessage(msg.id)}
+                        title="Delete this message"
+                      >
+                        🗑️ Delete
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -379,6 +562,9 @@ export default function Chatroom() {
           }}
         />
       )}
+
+      {/* User Profile modal */}
+      {showUserProfile && <UserProfile user={user} onClose={() => setShowUserProfile(false)} />}
     </div>
   );
 }

@@ -3,15 +3,14 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
-// Replace with your Firebase project credentials from Firebase Console
-// Go to: Firebase Console → Project Settings → Your apps → Web → Firebase SDK snippet
+// Firebase project credentials
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_AUTH_DOMAIN",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_STORAGE_BUCKET",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID"
+  apiKey: "AIzaSyBRPImKQyx-SGdjdpF7Wi0_qB-8Bp5zczs",
+  authDomain: "midterm112000270.firebaseapp.com",
+  projectId: "midterm112000270",
+  storageBucket: "midterm112000270.firebasestorage.app",
+  messagingSenderId: "948770279354",
+  appId: "1:948770279354:web:b6207e6cd3aea7665bd783"
 };
 
 // Initialize Firebase

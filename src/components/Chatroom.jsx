@@ -1,0 +1,248 @@
+import { useState, useEffect } from 'react';
+import { db, auth } from '../firebaseConfig';
+import {
+  collection,
+  addDoc,
+  query,
+  where,
+  onSnapshot,
+  orderBy,
+  Timestamp,
+  updateDoc,
+  doc,
+  deleteDoc,
+  getDoc,
+  setDoc,
+  arrayUnion,
+} from 'firebase/firestore';
+import { useAuth } from '../context/AuthContext';
+import '../styles/Chatroom.css';
+
+export default function Chatroom() {
+  const { user, logout } = useAuth();
+  const [chatrooms, setChatrooms] = useState([]);
+  const [selectedChatroom, setSelectedChatroom] = useState(null);
+  const [messages, setMessages] = useState([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [newChatroomName, setNewChatroomName] = useState('');
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  // Fetch user's chatrooms
+  useEffect(() => {
+    if (!user) return;
+
+    const q = query(
+      collection(db, 'chatrooms'),
+      where('members', 'array-contains', user.uid)
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const rooms = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setChatrooms(rooms);
+    });
+
+    return unsubscribe;
+  }, [user]);
+
+  // Fetch messages for selected chatroom
+  useEffect(() => {
+    if (!selectedChatroom) return;
+
+    const q = query(
+      collection(db, 'chatrooms', selectedChatroom, 'messages'),
+      orderBy('timestamp', 'asc')
+    );
+
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const msgs = snapshot.docs.map((doc) => ({
+        id: doc.id,
+        ...doc.data(),
+      }));
+      setMessages(msgs);
+    });
+
+    return unsubscribe;
+  }, [selectedChatroom]);
+
+  const createChatroom = async () => {
+    if (!newChatroomName.trim()) return;
+
+    try {
+      setLoading(true);
+      await addDoc(collection(db, 'chatrooms'), {
+        name: newChatroomName,
+        createdBy: user.uid,
+        members: [user.uid],
+        createdAt: Timestamp.now(),
+      });
+      setNewChatroomName('');
+      setShowCreateModal(false);
+    } catch (err) {
+      console.error('Error creating chatroom:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sendMessage = async (e) => {
+    e.preventDefault();
+    if (!newMessage.trim() || !selectedChatroom) return;
+
+    try {
+      // Sanitize message to prevent injection
+      const sanitizedMessage = newMessage
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      await addDoc(
+        collection(db, 'chatrooms', selectedChatroom, 'messages'),
+        {
+          text: sanitizedMessage,
+          sender: user.uid,
+          senderEmail: user.email,
+          timestamp: Timestamp.now(),
+        }
+      );
+      setNewMessage('');
+    } catch (err) {
+      console.error('Error sending message:', err);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch (err) {
+      console.error('Error logging out:', err);
+    }
+  };
+
+  if (!user) return null;
+
+  return (
+    <div className="chatroom-container">
+      {/* Sidebar */}
+      <div className="sidebar">
+        <div className="sidebar-header">
+          <h2>Chatrooms</h2>
+          <button
+            className="btn-create"
+            onClick={() => setShowCreateModal(true)}
+            title="Create new chatroom"
+          >
+            +
+          </button>
+        </div>
+
+        <div className="chatroom-list">
+          {chatrooms.map((room) => (
+            <div
+              key={room.id}
+              className={`chatroom-item ${
+                selectedChatroom === room.id ? 'active' : ''
+              }`}
+              onClick={() => setSelectedChatroom(room.id)}
+            >
+              <div className="room-name">{room.name}</div>
+              <div className="room-members">
+                {room.members?.length || 0} members
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="sidebar-footer">
+          <button className="btn-logout" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </div>
+
+      {/* Main chat area */}
+      <div className="chat-area">
+        {selectedChatroom ? (
+          <>
+            <div className="chat-header">
+              <h3>
+                {chatrooms.find((r) => r.id === selectedChatroom)?.name ||
+                  'Chatroom'}
+              </h3>
+              <p className="user-email">{user.email}</p>
+            </div>
+
+            <div className="messages-container">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={`message ${
+                    msg.sender === user.uid ? 'sent' : 'received'
+                  }`}
+                >
+                  <div className="message-header">
+                    <span className="sender">{msg.senderEmail}</span>
+                    <span className="timestamp">
+                      {msg.timestamp?.toDate?.()?.toLocaleTimeString() || ''}
+                    </span>
+                  </div>
+                  <div className="message-text">{msg.text}</div>
+                </div>
+              ))}
+            </div>
+
+            <form className="message-input-form" onSubmit={sendMessage}>
+              <input
+                type="text"
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Type a message..."
+                className="message-input"
+              />
+              <button type="submit" className="btn-send">
+                Send
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="empty-state">
+            <p>Select a chatroom to start messaging</p>
+          </div>
+        )}
+      </div>
+
+      {/* Create chatroom modal */}
+      {showCreateModal && (
+        <div className="modal-overlay" onClick={() => setShowCreateModal(false)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <h2>Create New Chatroom</h2>
+            <input
+              type="text"
+              value={newChatroomName}
+              onChange={(e) => setNewChatroomName(e.target.value)}
+              placeholder="Chatroom name"
+              className="modal-input"
+            />
+            <div className="modal-actions">
+              <button
+                className="btn-primary"
+                onClick={createChatroom}
+                disabled={loading}
+              >
+                {loading ? 'Creating...' : 'Create'}
+              </button>
+              <button
+                className="btn-secondary"
+                onClick={() => setShowCreateModal(false)}
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
